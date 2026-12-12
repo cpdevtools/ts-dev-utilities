@@ -2,8 +2,8 @@
 
 ## Repository layout
 
-A two-package pnpm workspace. `packages/*` is the only member glob, so the workspace root itself is
-not a project.
+A pnpm workspace of two published packages and one skills project. `packages/*` is the only member
+glob, so the workspace root itself is not a project.
 
 ```
 ts-dev-utilities/
@@ -15,9 +15,11 @@ ts-dev-utilities/
 │   │       ├── dep-versions/    # cross-ecosystem version pinning
 │   │       ├── dev-link/        # local-checkout symlink overlay
 │   │       ├── artifacts/       # artifact descriptor types + writer
-│   │       ├── json/            # JSONC parse/stringify
+│   │       ├── json/            # JSONC parse/stringify, comment-preserving edits
 │   │       └── index.ts         # globby + change-case re-exports
-│   └── cli/                     # @cpdevtools/ts-dev-utilities-cli — the devutil binary
+│   ├── cli/                     # @cpdevtools/ts-dev-utilities-cli — the devutil binary
+│   └── ts-dev-utilities-skills/ # the cpdevtools-devutil plugin for Claude Code (not published)
+├── wiki/                        # these pages
 └── .publish/                    # versions.yml · registries.yml · deps.yml
 ```
 
