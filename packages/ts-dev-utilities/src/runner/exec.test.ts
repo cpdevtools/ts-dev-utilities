@@ -15,7 +15,8 @@ describe('execScript: output capture', () => {
       [
         "for (let i = 0; i < 2000; i++) console.log('line ' + i);",
         "console.error('Error: the real cause');",
-        'process.exit(3);',
+        // Not process.exit(): with stdout on a pipe it drops whatever is still buffered.
+        'process.exitCode = 3;',
       ].join('\n'),
     );
     await writeFile(
