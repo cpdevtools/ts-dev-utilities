@@ -25,7 +25,10 @@ export interface NpmArtifact {
  */
 export interface DockerArtifact {
   type: 'docker-image';
-  /** Full image name including registry (e.g., 'ghcr.io/owner/image') */
+  /**
+   * Bare repository name (e.g., 'my-service'), with no '/'. git-flow composes the full reference
+   * per destination from each registry's host and namespace.
+   */
   name: string;
   /** Local Docker image tag to push (e.g. 'my-image:latest'). Defaults to name + ':latest'. */
   localTag?: string;
@@ -105,8 +108,8 @@ export interface DeployArtifact {
 /**
  * Custom / plugin-defined artifact type.
  * Used when a project declares an artifact type that is not built in to git-flow.
- * The plugin package must register a handler via `registerArtifactType` before
- * any artifact of this type is dispatched.
+ * The type must be supplied by a git-flow plugin installed in the repository. A plugin exports a
+ * manifest and git-flow registers the type for it; a plugin never calls `registerArtifactType`.
  */
 export interface CustomArtifact {
   /** Any string key not matching a built-in type */

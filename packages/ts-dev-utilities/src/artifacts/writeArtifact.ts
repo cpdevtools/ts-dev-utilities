@@ -6,15 +6,15 @@ import type { ProjectArtifactDescriptor } from './types.js';
 /**
  * Write an artifact descriptor to {PROJECT_NAME}.artifact.yml
  *
- * This function should be called from a project's pack script to generate
- * the artifact descriptor file. It uses environment variables set by the workflow.
+ * `gitflow pack` calls this once the artifact handlers have run; a pack script that does its
+ * own packing can call it directly. It uses environment variables set by the workflow.
  *
  * @param descriptor - The project artifact descriptor to write
  * @throws Error if required environment variables are missing
  *
  * @example
  * ```typescript
- * import { writeArtifact } from '@cpdevtools/ts-dev-utilities';
+ * import { writeArtifact } from '@cpdevtools/ts-dev-utilities/artifacts';
  *
  * await writeArtifact({
  *   project: '@myorg/my-package',

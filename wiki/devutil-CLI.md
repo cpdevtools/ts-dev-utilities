@@ -174,12 +174,12 @@ and in every member project that has its own copy. The lockfile and manifests ar
 Positional `pkg` names restrict the command to those packages; a name not in the map is an error.
 When nothing is mapped, every subcommand prints a notice and exits 0.
 
-| Subcommand         | Exits 1 when                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| `status [--check]` | Only with `--check`: any entry is `published` or a real directory, or a link was reset by an install. |
-| `link`             | Any checkout is `refused` for not being built, or the command is run under CI.                        |
-| `unlink`           | Any link is `removed` without a restorable original (a `pnpm install` is then needed).                |
-| `auto`             | Never — it is the `postinstall` hook, and only links when `DEV_LOCAL=true` and not under CI.          |
+| Subcommand         | Exits 1 when                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status [--check]` | Only with `--check`: any entry is `published` or a real directory, a link was reset by an install, or a linked checkout has a required peer that is `missing` or `not-linked`. |
+| `link`             | Any checkout is `refused` for not being built, or the command is run under CI.                                                                                                 |
+| `unlink`           | Any link is `removed` without a restorable original (a `pnpm install` is then needed).                                                                                         |
+| `auto`             | Never — it is the `postinstall` hook, and only links when `DEV_LOCAL=true` and not under CI.                                                                                   |
 
 ```
 @cpdevtools/git-flow                  LINKED → ../git-flow/packages/git-flow (1.0.6)
