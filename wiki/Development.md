@@ -9,7 +9,15 @@ For working **on** this repo. If you only want to consume the packages, see
 git clone https://github.com/cpdevtools/ts-dev-utilities.git
 cd ts-dev-utilities
 pnpm install
+pnpm clean
 ```
+
+The root scripts run through this repo's own `devutil`, which does not exist until both packages
+have been built once: after a first `pnpm install` every `pnpm build`, `test`, `lint` or `check`
+fails with `devutil: not found`. `pnpm clean` does the bootstrap — it builds the library and the
+CLI directly, then reinstalls so the `devutil` shim is linked. It also deletes every git-ignored
+file first, so on anything but a fresh clone it discards `node_modules`, `dist` and local
+untracked-and-ignored work.
 
 `GITHUB_TOKEN` must be exported with `read:packages` — the repo's own `.npmrc` points the
 `@cpdevtools` scope at GitHub Packages, and the git-flow devDependencies come from there.
@@ -18,17 +26,18 @@ Node `>= 24`, pnpm pinned at `11.5.0` via `packageManager`.
 
 ## Root scripts
 
-| Command          | What it does                                                                    |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `pnpm build`     | `devutil run build` — dependency-ordered build of both packages                 |
-| `pnpm test`      | `devutil run test`                                                              |
-| `pnpm lint`      | `devutil run lint`                                                              |
-| `pnpm typecheck` | `devutil run typecheck`                                                         |
-| `pnpm format`    | prettier over the repo, syncpack format, then each project's own `format`       |
-| `pnpm check`     | `check.deps` + `check.syncpack` — fails on dependency drift or version mismatch |
-| `pnpm fix`       | `fix.deps` → `fix.syncpack` → `format`, plus deleting local tags                |
-| `pnpm clean`     | `git clean -dfX` then reinstall                                                 |
-| `pnpm reset`     | `git reset --hard` then reinstall                                               |
+| Command            | What it does                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `pnpm build`       | `devutil run build` — dependency-ordered build of both packages                        |
+| `pnpm test`        | `devutil run test`                                                                     |
+| `pnpm lint`        | `devutil run lint`                                                                     |
+| `pnpm typecheck`   | `devutil run typecheck`                                                                |
+| `pnpm format`      | prettier over the repo, syncpack format, then each project's own `format`              |
+| `pnpm check`       | `check.deps` + `check.syncpack` — fails on dependency drift or version mismatch        |
+| `pnpm fix`         | `fix.deps` → `fix.syncpack` → `format`, plus deleting local tags                       |
+| `pnpm clean`       | `git clean -dfX`, reinstall, build both packages directly, reinstall to link `devutil` |
+| `pnpm reset`       | `git reset --hard` then reinstall                                                      |
+| `pnpm sync.skills` | copies these wiki pages into the skills project — see [below](#skills-for-claude-code) |
 
 The repo uses its own `devutil` (`@cpdevtools/ts-dev-utilities-cli` is a `workspace:*`
 devDependency), so a broken runner breaks the build of the runner. If you get into that state,
@@ -66,6 +75,41 @@ ordering, failure propagation, fail-fast cancellation, concurrency caps, `missin
 output truncation, and both hooks without spawning real processes. Discovery is tested against real
 temp directories, including symlink and invalid-manifest cases.
 
+## Skills for Claude Code
+
+`packages/ts-dev-utilities-skills` is a [Claude Code](https://claude.com/claude-code) plugin,
+`cpdevtools-devutil`, with three skills: `run`, `dep-versions` and `dev-link`. Each is a short
+index; the detail is these wiki pages, copied into the project's `references/` folder because a
+plugin is installed from its own folder alone.
+
+```bash
+pnpm sync.skills                                             # copy wiki/ into references/
+pnpm --filter @cpdevtools/ts-dev-utilities-skills test       # fail if the copies differ
+```
+
+**After editing a wiki page, run `pnpm sync.skills` and commit the result.** The project's
+`github.actions.test` script is that check, so CI fails on a page changed without its copy. Nothing
+under `references/` is edited by hand.
+
+The project is private and declares no artifacts, so a release publishes nothing for it. The plugin
+is installed straight from the repository: a marketplace lists it as this folder on
+`release/main`, which makes the skills describe the last release.
+
+```json
+{
+  "name": "cpdevtools-devutil",
+  "source": {
+    "source": "git-subdir",
+    "url": "https://github.com/cpdevtools/ts-dev-utilities.git",
+    "path": "packages/ts-dev-utilities-skills",
+    "ref": "release/main"
+  }
+}
+```
+
+`plugin.json` has no `version` on purpose. Claude Code treats a plugin with a fixed version as
+current until that number changes; without one, each commit on `release/main` is an update.
+
 ## `DEV_LOCAL` and dev-link
 
 Developing against local checkouts of `@cpdevtools/*` packages is done with **`devutil dev-link`**
@@ -91,10 +135,11 @@ devcontainer) gates whether `auto` links, and `CI` always refuses.
 
 The overlay is **layered, not transitive**: a repo that links a local `git-flow` gets that
 checkout's own `node_modules` — including its published `ts-dev-utilities` — unless the git-flow
-checkout is itself dev-linked. Each repo controls only its own overlay. The one behavioural
-difference from the old pnpmfile approach: shared dependencies can exist twice (the consumer's
-instance and the checkout's), which matters only for singleton/`instanceof`-sensitive libraries —
-same behaviour and same fix (dep alignment) as classic `npm link`.
+checkout is itself dev-linked. Each repo controls only its own overlay. An ordinary dependency of
+a linked checkout can therefore exist twice (the consumer's instance and the checkout's), as with
+classic `npm link`. Peer dependencies are the exception: `link` points each of the checkout's peers
+at the consumer's copy, and `shared:` in the map does the same for a must-be-single-instance
+library the checkout declares as an ordinary dependency. See [Dev-Link](Dev-Link).
 
 Historical note: this replaced a `.pnpmfile.cjs` that rewrote `@cpdevtools/*` deps to `file:`
 paths under `DEV_LOCAL=true`. Because that mutated resolution — which pnpm 11 records and
@@ -146,6 +191,9 @@ Two consequences:
 
 - Anything written through the wiki's own edit UI is overwritten by the next sync.
 - The sync is a mirror, so deleting a page from `wiki/` deletes it from the wiki.
+
+After an edit, run `pnpm sync.skills` so the skills project's copy matches (see
+[Skills for Claude Code](#skills-for-claude-code)).
 
 Pages are prettier-formatted along with the rest of the repo (`wiki/` is not in `.prettierignore`),
 so `pnpm format` keeps them consistent. Filenames are page titles — `Getting-Started.md` publishes as

@@ -37,8 +37,9 @@ It reads two environment variables, both set by the workflow, and **throws if ei
 | `ARTIFACT_OUTPUT_DIR` | Directory the descriptor is written to. Created if absent. |
 | `PROJECT_NAME`        | Becomes the descriptor filename.                           |
 
-Call it from the project's `github.actions.pack` script, after the packing itself has produced the
-files.
+`gitflow pack` calls it once the artifact handlers have run, so a project whose
+`github.actions.pack` script is `gitflow pack` never calls it itself. It is exported for a pack
+script that does its own packing.
 
 ## Artifact types
 
@@ -48,6 +49,12 @@ interface ProjectArtifactDescriptor {
   artifacts: Artifact[];
 }
 ```
+
+The sections below are the types this package declares. git-flow has more built-in types
+(`dotnet-lib`, `ng-lib`, `docker-service`, `static-site`, `executable`); it declares those itself,
+and to the types here they are a `CustomArtifact`. git-flow's
+[Artifacts](https://github.com/cpdevtools/git-flow/wiki/Artifacts) page lists every type with its
+fields.
 
 ### `npm`
 
@@ -60,13 +67,13 @@ interface ProjectArtifactDescriptor {
 
 ### `docker-image`
 
-| Field                                                    | Notes                                                                                  |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `name`                                                   | Full image name including registry, e.g. `ghcr.io/owner/image`                         |
-| `localTag?`                                              | Local tag to push. Defaults to `name:latest`.                                          |
-| `tempTag?` `finalTag?` `digest?` `registry?` `pushedAt?` | All populated by `gitflow pack` — do not set by hand.                                  |
-| `registries?`                                            | Registry IDs                                                                           |
-| `floatingTags?`                                          | `false` to push the version tag only — no `latest` / `next` / channel tags. See below. |
+| Field                                                    | Notes                                                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                                                   | The bare repository name, e.g. `my-service`, with no `/`. Host and namespace come from each registry entry, so one image can go to several registries. |
+| `localTag?`                                              | Local tag to push. Defaults to `name:latest`.                                                                                                          |
+| `tempTag?` `finalTag?` `digest?` `registry?` `pushedAt?` | All populated by `gitflow pack` — do not set by hand.                                                                                                  |
+| `registries?`                                            | Registry IDs                                                                                                                                           |
+| `floatingTags?`                                          | `false` to push the version tag only — no `latest` / `next` / channel tags. See below.                                                                 |
 
 #### Floating tags
 
@@ -117,9 +124,13 @@ name is distinct.
 ### Custom / plugin types
 
 Any `type` string that is not built in is a `CustomArtifact`: `type`, `name`, an optional `path`,
-and any additional plugin-specific fields. The plugin package must register a handler with
-git-flow's `registerArtifactType` before an artifact of that type is dispatched, otherwise packing
-fails with `Unknown artifact type`.
+and any additional plugin-specific fields. The type has to come from a git-flow plugin installed in
+the repository, otherwise packing fails with `Unknown artifact type`.
+
+A plugin exports a manifest and git-flow registers its types for it. A plugin must not call
+`registerArtifactType` itself: it would register into its own copy of git-flow, which the running
+process never reads, and the type would simply appear not to exist. See git-flow's
+[Plugins](https://github.com/cpdevtools/git-flow/wiki/Plugins) page.
 
 ## Declaring vs producing
 

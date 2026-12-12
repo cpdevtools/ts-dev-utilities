@@ -84,28 +84,34 @@ Defaults: `concurrency: Infinity`, `failFast: false`, `cwd: process.cwd()`,
 
 ## `./dev-link` → [Dev-Link](Dev-Link)
 
-| Export                | Kind     | Signature / type                                                                                                          |
-| --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `DEFAULT_CONFIG_PATH` | const    | `'.publish/dev-local.yml'`                                                                                                |
-| `loadDevLinkConfig`   | function | `(cwd: string, configPath?: string) => Promise<DevLinkConfig \| null>` — `null` when absent or empty                      |
-| `linkPackages`        | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>` — throws under CI                       |
-| `unlinkPackages`      | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>`                                         |
-| `getDevLinkStatus`    | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkStatusReport>`                                       |
-| `autoLink`            | function | `(options?: DevLinkOptions & { configPath?: string }) => Promise<AutoLinkResult>`                                         |
-| `isCIEnvironment`     | function | `() => boolean`                                                                                                           |
-| `DevLinkConfig`       | type     | `packages: Record<string, string>`                                                                                        |
-| `DevLinkOptions`      | type     | `cwd?`, `packages?`                                                                                                       |
-| `DevLinkOpResult`     | type     | `pkg`, `location?`, `action: DevLinkAction`, `message`                                                                    |
-| `DevLinkAction`       | type     | `'linked' \| 'already-linked' \| 'skipped' \| 'refused' \| 'restored' \| 'removed' \| 'noop'`                             |
-| `DevLinkStatusReport` | type     | `entries: DevLinkStatusEntry[]`, `resetByInstall: string[]`                                                               |
-| `DevLinkStatusEntry`  | type     | `pkg`, `location?`, `localPath`, `install: InstallState`, `checkout: CheckoutState`, `installedVersion?`, `localVersion?` |
-| `InstallState`        | type     | `'linked' \| 'published' \| 'not-installed' \| 'not-symlink'`                                                             |
-| `CheckoutState`       | type     | `'ready' \| 'missing' \| 'not-built'`                                                                                     |
-| `AutoLinkResult`      | type     | `ran: boolean`, `results: DevLinkOpResult[]`                                                                              |
+| Export                  | Kind     | Signature / type                                                                                                                                                                         |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT_CONFIG_PATH`   | const    | `'.publish/dev-local.yml'`                                                                                                                                                               |
+| `loadDevLinkConfig`     | function | `(cwd: string, configPath?: string) => Promise<DevLinkConfig \| null>` — `null` when absent or empty                                                                                     |
+| `linkPackages`          | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>` — throws under CI                                                                                      |
+| `unlinkPackages`        | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>`                                                                                                        |
+| `getDevLinkStatus`      | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkStatusReport>`                                                                                                      |
+| `autoLink`              | function | `(options?: DevLinkOptions & { configPath?: string }) => Promise<AutoLinkResult>`                                                                                                        |
+| `isCIEnvironment`       | function | `() => boolean`                                                                                                                                                                          |
+| `collectPeers`          | function | `(pkg: string, manifest: PeerManifest, config: DevLinkConfig) => PeerSpec[]` — declared peers plus `shared` names                                                                        |
+| `DevLinkConfig`         | type     | `packages: Record<string, string>`, `peers?: boolean`, `packageOptions?: Record<string, DevLinkPackageOptions>`                                                                          |
+| `DevLinkPackageOptions` | type     | `peers?: boolean`, `shared?: string[]`                                                                                                                                                   |
+| `DevLinkOptions`        | type     | `cwd?`, `packages?`                                                                                                                                                                      |
+| `DevLinkOpResult`       | type     | `pkg`, `location?`, `action: DevLinkAction`, `message`, `peer?` (for the `peer-*` actions)                                                                                               |
+| `DevLinkAction`         | type     | `'linked' \| 'already-linked' \| 'skipped' \| 'refused' \| 'restored' \| 'removed' \| 'noop' \| 'peer-linked' \| 'peer-mismatch' \| 'peer-missing' \| 'peer-skipped' \| 'peer-restored'` |
+| `DevLinkStatusReport`   | type     | `entries: DevLinkStatusEntry[]`, `resetByInstall: string[]`                                                                                                                              |
+| `DevLinkStatusEntry`    | type     | `pkg`, `location?`, `localPath`, `install: InstallState`, `checkout: CheckoutState`, `installedVersion?`, `localVersion?`, `peers?: DevLinkPeerStatus[]` (linked entries only)           |
+| `DevLinkPeerStatus`     | type     | `peer`, `state: PeerState`, `range?`, `hostVersion?`, `satisfies?`                                                                                                                       |
+| `PeerState`             | type     | `'linked' \| 'not-linked' \| 'missing' \| 'optional-missing'`                                                                                                                            |
+| `PeerSpec`              | type     | `name`, `range?`, `optional`                                                                                                                                                             |
+| `InstallState`          | type     | `'linked' \| 'published' \| 'not-installed' \| 'not-symlink'`                                                                                                                            |
+| `CheckoutState`         | type     | `'ready' \| 'missing' \| 'not-built'`                                                                                                                                                    |
+| `AutoLinkResult`        | type     | `ran: boolean`, `results: DevLinkOpResult[]`                                                                                                                                             |
 
 Defaults: `cwd: process.cwd()`, `packages`: every mapped package. `linkPackages` and
 `unlinkPackages` operate on every install root (workspace root plus each member project);
-`location` names the member for nested entries.
+`location` names the member for nested entries. `linkPackages` also links each checkout's peer
+dependencies to the consumer's copies unless `peers` is `false`.
 
 ---
 

@@ -23,8 +23,8 @@ pnpm gitflow version    # or: npx gitflow version
 ```
 
 The CLI shows the current resolved version and offers the legal next steps — finish the
-pre-release, advance within the channel, change channel, or start the next patch/minor/major at
-`-dev.0`. It will never offer a version whose tag already exists. It writes `.publish/versions.yml`
+pre-release, advance within the channel, change channel, or start the next patch/minor/major,
+either as a pre-release at `-alpha.0` or as a stable release. It will never offer a version whose tag already exists. It writes `.publish/versions.yml`
 and commits.
 
 Then push:
@@ -35,12 +35,14 @@ git push
 
 ## What the workflows do
 
-| Workflow                 | Trigger                                | Action                                                                                                                 |
-| ------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `create-release-pr.yml`  | push to any branch except `release/**` | Ensures `release/<branch>` exists and keeps a draft release PR up to date with resolved versions and artifact metadata |
-| `test.yml`               | push to any branch except `release/**` | git-flow's `test` action, `mode: test-optional`                                                                        |
-| `build-pack-publish.yml` | a PR **merged** into `release/**`      | `build-pack` then `publish-release`                                                                                    |
-| `cleanup-scheduled.yml`  | daily at 02:00 UTC, or manual          | Prunes superseded prerelease builds (`dry_run` defaults to `true` on manual runs)                                      |
+| Workflow                     | Trigger                                          | Action                                                                                                                 |
+| ---------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `create-release-pr.yml`      | push to any branch except `release/**`           | Ensures `release/<branch>` exists and keeps a draft release PR up to date with resolved versions and artifact metadata |
+| `test.yml`                   | push to any branch except `release/**`           | git-flow's `test` action, `mode: test-optional`                                                                        |
+| `build-pack-publish.yml`     | a PR **merged** into `release/**`                | `build-pack` then `publish-release`                                                                                    |
+| `cleanup-scheduled.yml`      | daily at 02:00 UTC, or manual                    | Prunes superseded prerelease builds (`dry_run` defaults to `true` on manual runs)                                      |
+| `cleanup-deleted-branch.yml` | a branch is deleted                              | Deletes the `release/<branch>` that `create-release-pr.yml` kept for it                                                |
+| `publish-wiki.yml`           | push to `main` that touches `wiki/**`, or manual | Mirrors `wiki/` into the GitHub wiki                                                                                   |
 
 **Merging the draft release PR is what publishes.** Until then, each push only updates that PR.
 After the merge, `build-pack` builds and packs from the PR's metadata and uploads to the draft
@@ -70,7 +72,7 @@ artifacts:
       - github-npm
 ```
 
-See [Artifacts](Artifacts) for the full type list and for the `docker` → `docker-image` rename.
+See [Artifacts](Artifacts) for the artifact types this package declares.
 
 ## Consuming a release the day it publishes
 

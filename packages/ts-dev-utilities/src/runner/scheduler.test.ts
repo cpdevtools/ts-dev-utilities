@@ -305,6 +305,41 @@ describe('runScripts: output truncation', () => {
     expect(summary.failed[0].output).toBe('x'.repeat(100));
   });
 
+  it('caps the combined output of several scripts at the limit, keeping the end', async () => {
+    const projects = [makeProject('pkg-a', [], { build: 'x', test: 'x' })];
+
+    const execFn: MockExecFn = async (script) =>
+      script === 'build'
+        ? { exitCode: 0, output: 'b'.repeat(80), truncated: false }
+        : { exitCode: 1, output: 't'.repeat(60) + 'Error: the real cause', truncated: false };
+
+    const summary = await runScripts(
+      baseOptions(projects, execFn, { scripts: ['build', 'test'], maxOutputBytes: 100 }),
+    );
+
+    expect(summary.failed).toHaveLength(1);
+    expect(summary.failed[0].truncated).toBe(true);
+    expect(summary.failed[0].output).toHaveLength(100);
+    expect(summary.failed[0].output!.endsWith('Error: the real cause')).toBe(true);
+  });
+
+  it('does not mark the combined output truncated when it fits', async () => {
+    const projects = [makeProject('pkg-a', [], { build: 'x', test: 'x' })];
+
+    const execFn: MockExecFn = async (script) => ({
+      exitCode: 0,
+      output: `${script} ok\n`,
+      truncated: false,
+    });
+
+    const summary = await runScripts(
+      baseOptions(projects, execFn, { scripts: ['build', 'test'], maxOutputBytes: 100 }),
+    );
+
+    expect(summary.passed[0].truncated).toBeUndefined();
+    expect(summary.passed[0].output).toBe('build ok\ntest ok\n');
+  });
+
   it('does not set truncated on passed tasks (no output captured)', async () => {
     const projects = [makeProject('pkg-a')];
 

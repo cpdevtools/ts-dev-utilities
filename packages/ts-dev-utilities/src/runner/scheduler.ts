@@ -2,6 +2,7 @@ import { discoverProjects } from '../project/discover.js';
 import { buildDependencyGraph } from '../project/dependencyGraph.js';
 import type { RunOptions, RunSummary, TaskResult, TaskState } from './types.js';
 import { execScript } from './exec.js';
+import { keepTail } from './capture.js';
 
 const DEFAULT_MAX_OUTPUT_BYTES = 1_000_000;
 
@@ -273,7 +274,13 @@ export async function runScripts(options: RunOptions): Promise<RunSummary> {
         return;
       }
 
-      if (result.output) combinedOutput += result.output;
+      if (result.output) {
+        // The limit is per task: with several scripts, their combined output is
+        // cut back to its end again, so the last script's failure survives.
+        const kept = keepTail(combinedOutput + result.output, maxOutputBytes);
+        combinedOutput = kept.text;
+        if (kept.truncated) anyTruncated = true;
+      }
       if (result.truncated) anyTruncated = true;
 
       if (abortCtrl.signal.aborted) {

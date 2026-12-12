@@ -19,17 +19,21 @@ of them.
 Both are published to **GitHub Packages** under the `@cpdevtools` scope, so installing them needs
 an `.npmrc` — see [Getting Started](Getting-Started).
 
+A third project, `@cpdevtools/ts-dev-utilities-skills`, is not published to a registry: it is the
+`cpdevtools-devutil` plugin for Claude Code, built from these pages. See
+[Development](Development#skills-for-claude-code).
+
 ## What it does
 
-| Subpath          | Capability                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `./project`      | Find every workspace member from `pnpm-workspace.yaml`, build a dependency graph, detect cycles.  |
-| `./runner`       | Run one or more npm scripts across the whole workspace, dependency-ordered, in parallel.          |
-| `./dep-versions` | Pin one version of a dependency across `package.json`, `.csproj`, Dockerfiles and workflow files. |
-| `./dev-link`     | Repoint installed `node_modules` symlinks at local checkouts without touching the lockfile.       |
-| `./artifacts`    | Types and writer for the `*.artifact.yml` descriptors git-flow's build-pack consumes.             |
-| `./json`         | Parse JSON with comments and trailing commas (`tsconfig.json`, etc.).                             |
-| `.`              | Convenience re-exports of `globby` and `change-case`.                                             |
+| Subpath          | Capability                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `./project`      | Find every workspace member from `pnpm-workspace.yaml`, build a dependency graph, detect cycles.       |
+| `./runner`       | Run one or more npm scripts across the whole workspace, dependency-ordered, in parallel.               |
+| `./dep-versions` | Pin one version of a dependency across `package.json`, `.csproj`, Dockerfiles and workflow files.      |
+| `./dev-link`     | Repoint installed `node_modules` symlinks at local checkouts without touching the lockfile.            |
+| `./artifacts`    | Types and writer for the `*.artifact.yml` descriptors git-flow's build-pack consumes.                  |
+| `./json`         | Parse JSON with comments and trailing commas (`tsconfig.json`, etc.), and edit it without losing them. |
+| `.`              | Convenience re-exports of `globby` and `change-case`.                                                  |
 
 ## Start here
 

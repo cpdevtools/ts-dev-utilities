@@ -26,7 +26,10 @@ export interface RunOptions {
    * 'error': treat as a failure, skipping dependents.
    */
   missingScript?: 'skip' | 'error';
-  /** Maximum bytes of combined stdout+stderr to capture per task. Defaults to 1_000_000 (1 MB). */
+  /**
+   * Maximum bytes of combined stdout+stderr to capture per task. Defaults to 1_000_000 (1 MB).
+   * When a task produces more, the end of its output is what is kept.
+   */
   maxOutputBytes?: number;
 
   /**
@@ -89,7 +92,7 @@ export interface TaskResult {
   durationMs: number;
   /** Captured stdout+stderr. Present for all executed tasks (passed, failed, cancelled). */
   output?: string;
-  /** True when output was truncated to maxOutputBytes */
+  /** True when output was longer than maxOutputBytes and only its end was kept */
   truncated?: boolean;
 }
 
