@@ -1,0 +1,7 @@
+{
+  "name": "cpdevtools-devutil",
+  "description": "Running scripts across a pnpm workspace, pinning dependency versions and linking local checkouts with devutil (ts-dev-utilities), from its own wiki pages.",
+  "author": { "name": "cpdevtools" },
+  "license": "MIT",
+  "repository": "https://github.com/cpdevtools/ts-dev-utilities"
+}

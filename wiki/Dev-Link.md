@@ -129,12 +129,12 @@ points at the store means a real `pnpm install` has undone the overlay since the
 
 ## Commands and exit codes
 
-| Subcommand         | What it does                                                                                | Exits 1 when                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `status [--check]` | One row per package per install location, derived from the real symlink targets.            | Only with `--check`: any entry is `published` or `not-symlink`, any link was reset by an install, or a linked checkout has a required peer that is `missing` or `not-linked`. |
-| `link`             | Repoint installed entries at the checkouts, recording originals in the sidecar, then link each checkout's peers to this repo's copies. | Any result is `refused` (unbuilt checkout). Running under CI is an error.                            |
-| `unlink`           | Restore the original store symlinks from the sidecar.                                       | Any result is `removed` (original target gone — run `pnpm install`).                                 |
-| `auto`             | `link` everything mapped, but only when `DEV_LOCAL=true` and not CI; problems are warnings. | Never.                                                                                               |
+| Subcommand         | What it does                                                                                                                           | Exits 1 when                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status [--check]` | One row per package per install location, derived from the real symlink targets.                                                       | Only with `--check`: any entry is `published` or `not-symlink`, any link was reset by an install, or a linked checkout has a required peer that is `missing` or `not-linked`. |
+| `link`             | Repoint installed entries at the checkouts, recording originals in the sidecar, then link each checkout's peers to this repo's copies. | Any result is `refused` (unbuilt checkout). Running under CI is an error.                                                                                                     |
+| `unlink`           | Restore the original store symlinks from the sidecar.                                                                                  | Any result is `removed` (original target gone — run `pnpm install`).                                                                                                          |
+| `auto`             | `link` everything mapped, but only when `DEV_LOCAL=true` and not CI; problems are warnings.                                            | Never.                                                                                                                                                                        |
 
 `status` output, one row per entry:
 
@@ -198,6 +198,11 @@ checkout's whole `node_modules`, for a `dist/` checkout) are removed again if em
   package entry itself.
 - `link` re-checks peers on an already-linked package, so a rebuild that wiped the checkout's
   `dist/` — and the peer links inside it — is healed by the next `link` or `auto`.
+- **A checkout's peers point at one consumer at a time.** The peer links live inside the checkout,
+  so linking the same checkout from a second consumer (another repo, or a second worktree of the
+  same repo) repoints them at that consumer's copies. The first consumer keeps its package link but
+  now loads the second one's peers, and its `status` shows them as `not-linked`. Rerun `link` in the
+  consumer you are working in, or give each consumer its own checkout.
 
 `shared: [...]` in the map lists dependencies to treat like declared peers — for a checkout that
 declares a must-be-single-instance library under `dependencies`. The principled fix is to declare
@@ -230,28 +235,29 @@ and the `postinstall` hook.
 
 Everything the CLI does is available from `@cpdevtools/ts-dev-utilities/dev-link`:
 
-| Export                | Kind     | Signature / type                                                                                                          |
-| --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `DEFAULT_CONFIG_PATH` | const    | `'.publish/dev-local.yml'`                                                                                                |
-| `loadDevLinkConfig`   | function | `(cwd: string, configPath?: string) => Promise<DevLinkConfig \| null>` — `null` when the file is absent or maps nothing   |
-| `linkPackages`        | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>` — throws under CI                       |
-| `unlinkPackages`      | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>`                                         |
-| `getDevLinkStatus`    | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkStatusReport>`                                       |
-| `autoLink`            | function | `(options?: DevLinkOptions & { configPath?: string }) => Promise<AutoLinkResult>` — `ran: false` when a guard stopped it  |
-| `isCIEnvironment`     | function | `() => boolean` — same CI detection as the CLI                                                                            |
-| `collectPeers`        | function | `(pkg: string, manifest: PeerManifest, config: DevLinkConfig) => PeerSpec[]` — declared peers plus `shared` names       |
-| `DevLinkConfig`       | type     | `{ packages: Record<string, string>; peers?: boolean; packageOptions?: Record<string, DevLinkPackageOptions> }`           |
-| `DevLinkPackageOptions` | type   | `peers?: boolean`, `shared?: string[]`                                                                                    |
-| `DevLinkOptions`      | type     | `cwd?` (default `process.cwd()`), `packages?` (restrict to these mapped names)                                            |
-| `DevLinkOpResult`     | type     | `pkg`, `location?`, `action: DevLinkAction`, `message`, `peer?` (for the `peer-*` actions)                                |
-| `DevLinkAction`       | type     | `'linked' \| 'already-linked' \| 'skipped' \| 'refused' \| 'restored' \| 'removed' \| 'noop' \| 'peer-linked' \| 'peer-mismatch' \| 'peer-missing' \| 'peer-skipped' \| 'peer-restored'` |
-| `DevLinkStatusReport` | type     | `entries: DevLinkStatusEntry[]`, `resetByInstall: string[]`                                                               |
-| `DevLinkStatusEntry`  | type     | `pkg`, `location?`, `localPath`, `install: InstallState`, `checkout: CheckoutState`, `installedVersion?`, `localVersion?`, `peers?: DevLinkPeerStatus[]` (linked entries only) |
-| `DevLinkPeerStatus`   | type     | `peer`, `state: PeerState`, `range?`, `hostVersion?`, `satisfies?`                                                       |
-| `PeerState`           | type     | `'linked' \| 'not-linked' \| 'missing' \| 'optional-missing'`                                                            |
-| `InstallState`        | type     | `'linked' \| 'published' \| 'not-installed' \| 'not-symlink'`                                                             |
-| `CheckoutState`       | type     | `'ready' \| 'missing' \| 'not-built'`                                                                                     |
-| `AutoLinkResult`      | type     | `ran: boolean`, `results: DevLinkOpResult[]`                                                                              |
+| Export                  | Kind     | Signature / type                                                                                                                                                                         |
+| ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT_CONFIG_PATH`   | const    | `'.publish/dev-local.yml'`                                                                                                                                                               |
+| `loadDevLinkConfig`     | function | `(cwd: string, configPath?: string) => Promise<DevLinkConfig \| null>` — `null` when the file is absent or maps nothing                                                                  |
+| `linkPackages`          | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>` — throws under CI                                                                                      |
+| `unlinkPackages`        | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkOpResult[]>`                                                                                                        |
+| `getDevLinkStatus`      | function | `(config: DevLinkConfig, options?: DevLinkOptions) => Promise<DevLinkStatusReport>`                                                                                                      |
+| `autoLink`              | function | `(options?: DevLinkOptions & { configPath?: string }) => Promise<AutoLinkResult>` — `ran: false` when a guard stopped it                                                                 |
+| `isCIEnvironment`       | function | `() => boolean` — same CI detection as the CLI                                                                                                                                           |
+| `collectPeers`          | function | `(pkg: string, manifest: PeerManifest, config: DevLinkConfig) => PeerSpec[]` — declared peers plus `shared` names                                                                        |
+| `DevLinkConfig`         | type     | `{ packages: Record<string, string>; peers?: boolean; packageOptions?: Record<string, DevLinkPackageOptions> }`                                                                          |
+| `DevLinkPackageOptions` | type     | `peers?: boolean`, `shared?: string[]`                                                                                                                                                   |
+| `DevLinkOptions`        | type     | `cwd?` (default `process.cwd()`), `packages?` (restrict to these mapped names)                                                                                                           |
+| `DevLinkOpResult`       | type     | `pkg`, `location?`, `action: DevLinkAction`, `message`, `peer?` (for the `peer-*` actions)                                                                                               |
+| `DevLinkAction`         | type     | `'linked' \| 'already-linked' \| 'skipped' \| 'refused' \| 'restored' \| 'removed' \| 'noop' \| 'peer-linked' \| 'peer-mismatch' \| 'peer-missing' \| 'peer-skipped' \| 'peer-restored'` |
+| `DevLinkStatusReport`   | type     | `entries: DevLinkStatusEntry[]`, `resetByInstall: string[]`                                                                                                                              |
+| `DevLinkStatusEntry`    | type     | `pkg`, `location?`, `localPath`, `install: InstallState`, `checkout: CheckoutState`, `installedVersion?`, `localVersion?`, `peers?: DevLinkPeerStatus[]` (linked entries only)           |
+| `DevLinkPeerStatus`     | type     | `peer`, `state: PeerState`, `range?`, `hostVersion?`, `satisfies?`                                                                                                                       |
+| `PeerState`             | type     | `'linked' \| 'not-linked' \| 'missing' \| 'optional-missing'`                                                                                                                            |
+| `PeerSpec`              | type     | `name`, `range?`, `optional` — what `collectPeers` returns                                                                                                                               |
+| `InstallState`          | type     | `'linked' \| 'published' \| 'not-installed' \| 'not-symlink'`                                                                                                                            |
+| `CheckoutState`         | type     | `'ready' \| 'missing' \| 'not-built'`                                                                                                                                                    |
+| `AutoLinkResult`        | type     | `ran: boolean`, `results: DevLinkOpResult[]`                                                                                                                                             |
 
 `location` is the workspace-relative directory of a member project's install root and is omitted
 for the workspace root. Exit-code policy is the caller's: the engine only reports actions, and the

@@ -51,8 +51,13 @@ or prefix matching.
 | `docker`         | Dockerfiles (all spellings), `docker-compose*.yml` / `.yaml`                     | The tag in `FROM image:tag` and `image: image:tag`                                                                                                      |
 | `github-actions` | `.github/workflows/**/*.yml`/`.yaml`, `**/action.yml`/`.yaml`                    | The ref in `uses: owner/repo@ref`                                                                                                                       |
 
-`node_modules`, `dist`, `.pnpm-prod` (and `bin`/`obj` for .NET) are ignored, and no handler follows
-symlinks.
+No handler follows symlinks, and each skips its own set of directories:
+
+| Section          | Skipped                              |
+| ---------------- | ------------------------------------ |
+| `npm`, `docker`  | `node_modules`, `dist`, `.pnpm-prod` |
+| `dotnet`         | `node_modules`, `bin`, `obj`         |
+| `github-actions` | `node_modules`                       |
 
 ## Values that are never rewritten
 
@@ -64,6 +69,10 @@ prevents a specific failure:
 not which version to take. Replacing `workspace:*` in particular swaps a live workspace link for a
 published package, so a package silently builds against its last release instead of the sibling
 source. (A plain semver range never contains a colon, which is how they are told apart.)
+
+**npm — a `package.json` is read as strict JSON.** Discovery tolerates comments and trailing commas
+in a manifest, but this handler does not: a manifest that has them fails the whole run with a parse
+error. A manifest that is changed is written back with two-space indentation.
 
 **npm — the workspace root is scanned even though it is not a project.** `discoverProjects`
 excludes the root by design, but the root is where shared tooling devDependencies live, so the

@@ -42,6 +42,7 @@ The library has no barrel that re-exports everything — import from the subpath
 import { discoverProjects, buildDependencyGraph } from '@cpdevtools/ts-dev-utilities/project';
 import { runScripts } from '@cpdevtools/ts-dev-utilities/runner';
 import { checkDepVersions, fixDepVersions } from '@cpdevtools/ts-dev-utilities/dep-versions';
+import { linkPackages, getDevLinkStatus } from '@cpdevtools/ts-dev-utilities/dev-link';
 import { writeArtifact } from '@cpdevtools/ts-dev-utilities/artifacts';
 import { parseJson, stringifyJson } from '@cpdevtools/ts-dev-utilities/json';
 import { globby, changeCase } from '@cpdevtools/ts-dev-utilities';

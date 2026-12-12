@@ -13,6 +13,7 @@
     "lint": "devutil run lint",
     "prepare": "wireit",
     "reset": "wireit",
+    "sync.skills": "pnpm --filter @cpdevtools/ts-dev-utilities-skills run sync",
     "test": "devutil run test",
     "typecheck": "devutil run typecheck"
   },
