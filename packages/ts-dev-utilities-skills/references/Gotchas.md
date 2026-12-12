@@ -72,11 +72,11 @@ fallback. In a container image that installs `devutil` globally, pnpm has to be 
 
 ## Output capture is capped, streaming is not
 
-`maxOutputBytes` (1 MB default) bounds what is buffered into `TaskResult.output` for each script a
-task runs, and `truncated` is set when the cap is hit. Capture stops at the cap, so it is the
-**start** of the output that is kept: the end of a very long failing log, where the error usually
-is, is not in `TaskResult.output`. `onOutput` / `--output-style stream` is independent and
-unbounded, so a runaway task can still flood the log.
+`maxOutputBytes` (1 MB default) bounds what is buffered into `TaskResult.output` for a task, and
+`truncated` is set when the task produced more. It is the **end** of the output that is kept — a
+failing script says why in its last lines — so the start of a very long log is what goes missing.
+`onOutput` / `--output-style stream` is independent and unbounded, so a runaway task can still
+flood the log.
 
 ## Wireit self-quiets under a pipe — the runner overrides it
 

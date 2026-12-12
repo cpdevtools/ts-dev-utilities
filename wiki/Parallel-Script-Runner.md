@@ -196,9 +196,9 @@ afterTask: async (project, result) => {
 
 Two independent mechanisms:
 
-- **Capture** — combined stdout+stderr buffered up to `maxOutputBytes` (1 MB default) for each
-  script a task runs. When a script reaches the cap its capture stops, keeping the start of its
-  output, and `truncated: true` is set on the result.
+- **Capture** — combined stdout+stderr buffered per task up to `maxOutputBytes` (1 MB default).
+  When a task produces more, the last `maxOutputBytes` are kept — across all of its scripts — and
+  `truncated: true` is set on the result.
 - **Streaming** — if `onOutput` is set, every chunk is forwarded as it arrives, with no cap. The
   CLI's `--output-style stream` uses this with a line-buffered, `[project]`-prefixed writer so
   interleaved parallel output stays readable.

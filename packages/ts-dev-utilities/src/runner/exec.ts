@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createTailCapture } from './capture.js';
 
 export interface ExecResult {
   exitCode: number;
@@ -8,7 +9,8 @@ export interface ExecResult {
 
 /**
  * Run a single npm script in a project directory.
- * Captures combined stdout+stderr up to maxOutputBytes (last N bytes when exceeded).
+ * Captures combined stdout+stderr up to maxOutputBytes: when there is more, the last
+ * maxOutputBytes are what is kept, and `truncated` is set.
  * Respects an AbortSignal for fail-fast cancellation.
  *
  * When `onChunk` is provided, every chunk of combined stdout+stderr is forwarded
@@ -47,22 +49,11 @@ export async function execScript(
       return;
     }
 
-    const chunks: Buffer[] = [];
-    let totalBytes = 0;
-    let truncated = false;
+    const capture = createTailCapture(maxOutputBytes);
 
     function onData(chunk: Buffer): void {
       if (onChunk) onChunk(chunk.toString('utf8'));
-      if (truncated) return;
-      const remaining = maxOutputBytes - totalBytes;
-      if (chunk.length >= remaining) {
-        chunks.push(chunk.subarray(0, remaining));
-        totalBytes = maxOutputBytes;
-        truncated = true;
-      } else {
-        chunks.push(chunk);
-        totalBytes += chunk.length;
-      }
+      capture.write(chunk);
     }
 
     child.stdout!.on('data', onData);
@@ -70,18 +61,14 @@ export async function execScript(
 
     child.on('error', (err: NodeJS.ErrnoException) => {
       if (signal.aborted || (err as { name?: string }).name === 'AbortError') {
-        resolve({ exitCode: -1, output: Buffer.concat(chunks).toString('utf8'), truncated });
+        resolve({ exitCode: -1, ...capture.result() });
       } else {
         reject(err);
       }
     });
 
     child.on('close', (code) => {
-      resolve({
-        exitCode: code ?? -1,
-        output: Buffer.concat(chunks).toString('utf8'),
-        truncated,
-      });
+      resolve({ exitCode: code ?? -1, ...capture.result() });
     });
   });
 }
